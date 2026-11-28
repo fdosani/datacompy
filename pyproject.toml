@@ -34,10 +34,10 @@ classifiers = [
 dynamic = [ "version" ]
 dependencies = [
   "jinja2>=3",
-  "numpy>=1.26.4,<2.6",
+  "numpy>=2.1,<2.6",
   "ordered-set>=4.0.2,<=4.1",
-  "pandas>=2.2,<=3.1.1",
-  "polars[pandas]>=0.20.4,<=2.2",
+  "pandas>=2.3,<=3.1.1",
+  "polars[pandas]>=2,<=2.2",
 ]
 optional-dependencies.build = [ "build", "twine", "wheel" ]
 optional-dependencies.dev = [
@@ -54,8 +54,8 @@ optional-dependencies.edgetest = [ "edgetest", "edgetest-conda" ]
 optional-dependencies.qa = [ "mypy", "pandas-stubs", "pre-commit", "ruff>=0.16" ]
 optional-dependencies.snowflake = [ "snowflake-snowpark-python>=1.37,<1.55" ]
 optional-dependencies.spark = [
-  "pyspark[connect]>=3.5,!=4,<=4.3; python_version<='3.11'",
-  "pyspark[connect]>=4; python_version>='3.12'",
+  "pyspark[connect]>=4.1,<=4.3; python_version<='3.11'",
+  "pyspark[connect]>=4.1; python_version>='3.12'",
 ]
 optional-dependencies.tests = [
   "pytest",

@@ -9,14 +9,17 @@
 #     which exercise all the pandas/polars/base/report/comparator code.
 #   * pandas 2 vs 3 is a real API split, so both appear -- pandas 2.3.3 on the
 #     python 3.10 Spark job (3.10 cannot take pandas 3), pandas 3.0.3 on 3.12.
-#   * spark 3.5 vs 4 is a real API split, so both appear.
 #   * ANSI mode and Spark Connect are spark-side semantics, orthogonal to the
-#     python and pandas versions, so they run once per Spark job rather than on
-#     every python/pandas combination. ANSI is NOT orthogonal to the Spark
-#     version -- `spark.sql.ansi.enabled` defaults to false on 3.5 and true on
-#     4.x, and the TRY_CAST / integer-cast code in datacompy/comparator/ exists
-#     to bridge exactly that -- so both Spark jobs run it. Spark Connect stays
-#     on Spark 4 only, because 3.5 does not bundle the Connect server jar.
+#     python and pandas versions, so they run once rather than on every
+#     python/pandas combination. ANSI defaults to false on Spark 3.5 and true
+#     on 4.x, and the TRY_CAST / integer-cast code in datacompy/comparator/
+#     exists to bridge exactly that -- the Spark 4 job covers both modes: the
+#     default pytest.ini forces ansi=false, the ANSI step forces true. Spark
+#     Connect runs on Spark 4 only, because 3.5 does not bundle the Connect
+#     server jar.
+#   * Spark 3.5 support was dropped with the dependency floor refresh
+#     (numpy>=2.1, pandas>=2.3): pyspark 3.5.x declares numpy<2 and
+#     pandas<2.3.0, so `datacompy[spark]` can no longer resolve against it.
 #
 # Known gap: no Spark job runs on python 3.11 or 3.13, so a Spark break
 # specific to those runtimes would not be caught. Widening is one entry in the
@@ -51,47 +54,8 @@ jobs:
       - name: Formatting by ruff
         run: ruff format --check
 
-  # Legacy Spark path. One job is enough to prove 3.5 still works; the wider
-  # combinations remain available locally via `tox -e py310-spark35-pandas2`
-  # and friends.
-  test-with-spark-3-install:
-    name: spark 3.5 (py3.11, pandas 2.3.3)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7
-      - name: Set up Python 3.11
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
-        with:
-          python-version: "3.11"
-      - name: Setup Java JDK
-        uses: actions/setup-java@ad2b38190b15e4d6bdf0c97fb4fca8412226d287  # v5.3.0
-        with:
-          java-version: "17"
-          distribution: "adopt"
-      # pyarrow 26 (released 2026-10-09) refuses to import under NumPy<2 while
-      # declaring no numpy requirement, so pip installs it into this numpy-1
-      # env and it dies at import; pandas then surfaces the generic
-      # "pyarrow>=10.0.1 is required" ImportError and tests/test_pandas.py
-      # fails at collection. 25.x is the last numpy-1-compatible series, and
-      # pyarrow 26 dropped python 3.10, which is why only this py3.11 leg
-      # trips on it.
-      - name: Install pyspark
-        run: |
-          python -m pip install "pyspark[connect]==3.5.8" "pyarrow<26"
-      - name: Install pandas
-        run: |
-          python -m pip install pandas==2.3.3
-      - name: Install datacompy
-        run: |
-          python -m pip install ."[spark, qa, tests, tests-spark]"
-      - name: Test with pytest
-        run: |
-          python -m pytest --cov=datacompy --cov-report=xml --cov-report=term-missing
-      # ANSI defaults to false on Spark 3.5 and true on 4.x, so an ANSI-mode
-      # break that only reproduces on 3.5 needs this job to catch it.
-      - name: Test with pytest (ANSI mode)
-        run: |
-          python -m pytest -c pytest-ansi.ini --cov=datacompy --cov-report=xml --cov-report=term-missing
+  # Legacy Spark 3.5 track removed: pyspark 3.5.x declares numpy<2 and
+  # pandas<2.3.0, contradicting the numpy>=2.1 / pandas>=2.3 floors.
 
   test-with-spark-4-install:
     name: spark 4 (py${{ matrix.python-version }}, pandas ${{ matrix.pandas-version }})
